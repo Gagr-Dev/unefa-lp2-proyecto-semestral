@@ -1,6 +1,4 @@
-Integrantes:
-Gabriel Gonzalez C.I: 31.445.815
-Wilfrido Silva C.I: 30.155.261 
+
 # Proyecto Integrador Semestral — Fase 1 (Primer Corte)
 
 **Universidad Nacional Experimental Politécnica de la Fuerza Armada Nacional Bolivariana (UNEFA)**  
