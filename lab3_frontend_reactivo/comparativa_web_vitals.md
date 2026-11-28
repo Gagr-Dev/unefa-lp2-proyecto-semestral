@@ -26,4 +26,4 @@ El tiempo máximo disponible para procesar y dibujar cada fotograma sin lentitud
 * **Complejidad de actualización:** O(N) mediante VDOM Diffing. Re-ejecuta toda la función y compara los 30 elementos de la lista en memoria para detectar cambios.
 * **Tamaño del bundle JS:** 42 kB a 48 kB (comprimido). Requiere enviar todo el núcleo de React y su reconciliador al cliente.
 * **Tiempo de hidratación:** Moderado a alto. Reconstruye el árbol virtual en memoria y ejecuta los hooks antes de ser interactivo.
-* **Impacto en INP:** Moderado. El trabajo de comparación consume mayor margen del presupuesto en pantallas de 120 Hz[cite: 1, 2].
+* **Impacto en INP:** Moderado. El trabajo de comparación consume mayor margen del presupuesto en pantallas de 120 Hz.

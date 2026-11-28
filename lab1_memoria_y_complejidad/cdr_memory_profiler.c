@@ -75,6 +75,18 @@ int main(void) {
     printf("  offset codigo_estado:     %zu\n\n",
            offsetof(struct CDR_Optimizado, codigo_estado));
 
+    size_t ahorro_por_registro = sizeof(struct CDR_Desalineado) - sizeof(struct CDR_Optimizado);
+    double ahorro_millones_bytes = (10000000.0 * (double)ahorro_por_registro) / 1000000.0;
+    size_t por_linea_l1_desalineado = 64 / sizeof(struct CDR_Desalineado);
+    size_t por_linea_l1_optimizado = 64 / sizeof(struct CDR_Optimizado);
+
+    printf("=== IMPACTO EN RAM Y CACHE L1 (64B) ===\n");
+    printf("Ahorro para 10.000.000 de CDRs: %.2f millones de bytes (%.2f MB)\n",
+           ahorro_millones_bytes,
+           (10000000.0 * (double)ahorro_por_registro) / (1024.0 * 1024.0));
+    printf("Registros por linea L1 (64B) - Desalineado: %zu | Optimizado: %zu (48B usados, 16B libres)\n\n",
+           por_linea_l1_desalineado, por_linea_l1_optimizado);
+
 	free(registro_heap);	
 	return 0;
 }
