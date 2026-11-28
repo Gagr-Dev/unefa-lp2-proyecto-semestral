@@ -1,0 +1,214 @@
+openapi: 3.1.0
+info:
+  title: 5G TelCo/FinTech TopUp Gateway API
+  version: 1.0.0
+  description: >
+    Contrato formal para operaciones idempotentes de recarga (top-up) y consulta
+    de transacciones.
+servers:
+  - url: https://api.example.com
+    description: Servidor principal
+
+paths:
+  /v1/topups:
+    post:
+      summary: Crear una recarga de forma idempotente mediante cabecera
+      operationId: createTopup
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopupRequest'
+      responses:
+        '201':
+          description: Recarga creada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopupResponse'
+        '200':
+          description: Operacion ya procesada previamente con la misma Idempotency-Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopupResponse'
+        '400':
+          description: Peticion mal formada o cabecera Idempotency-Key invalida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflicto (misma Idempotency-Key reutilizada con payload distinto o estado incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Entidad no procesable (reglas de negocio o validacion de campos fallidas)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/topups/{transaction_id}:
+    put:
+      summary: Crear o actualizar una recarga de forma idempotente por transaction_id (RFC 7231)
+      operationId: upsertTopupById
+      parameters:
+        - $ref: '#/components/parameters/TransactionIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopupRequest'
+      responses:
+        '200':
+          description: Transaccion actualizada o confirmada de forma idempotente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopupResponse'
+        '201':
+          description: Transaccion creada en el primer intento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopupResponse'
+        '400':
+          description: Identificador o JSON de entrada invalido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflicto de estado o colision de transaccion existente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Datos semanticamente invalidos (por ejemplo, monto o abonado no elegible)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      summary: Consultar el estado de una recarga por transaction_id
+      operationId: getTopupById
+      parameters:
+        - $ref: '#/components/parameters/TransactionIdPath'
+      responses:
+        '200':
+          description: Detalle de la transaccion encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopupResponse'
+        '400':
+          description: transaction_id con formato invalido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflicto en el estado de la transaccion consultada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Parametro no procesable segun reglas del dominio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    TransactionIdPath:
+      name: transaction_id
+      in: path
+      required: true
+      description: Identificador unico de la transaccion
+      schema:
+        type: string
+        format: uuid
+        pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Clave de idempotencia obligatoria en formato UUID v4 para evitar cobros dobles
+      schema:
+        type: string
+        format: uuid
+        pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
+
+  schemas:
+    TopupRequest:
+      type: object
+      required:
+        - subscriber_id
+        - amount_cents
+        - currency
+      additionalProperties: false
+      properties:
+        subscriber_id:
+          type: string
+          minLength: 5
+          maxLength: 32
+          description: Identificador del abonado o linea destino
+        amount_cents:
+          type: integer
+          minimum: 100
+          description: Monto de la recarga expresado en centavos enteros (minimo 100)
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Codigo de moneda ISO 4217 de 3 letras (ej. USD, VES)
+
+    TopupResponse:
+      type: object
+      required:
+        - transaction_id
+        - subscriber_id
+        - amount_cents
+        - currency
+        - status
+      additionalProperties: false
+      properties:
+        transaction_id:
+          type: string
+          format: uuid
+        subscriber_id:
+          type: string
+        amount_cents:
+          type: integer
+          minimum: 100
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        status:
+          type: string
+          enum: [PENDING, COMPLETED, FAILED]
+
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          description: Codigo interno de error
+        message:
+          type: string
+          description: Descripcion legible del error
